@@ -164,6 +164,11 @@ public CommandSwerveDrivetrain(
     limelightTable.getEntry("initialize_pose").setDefaultBoolean(false);
     NetworkTableInstance.getDefault()
         .getTable("Vision")
+        .getEntry("ResetHeading180")
+        .setBoolean(false);
+
+    NetworkTableInstance.getDefault()
+        .getTable("Vision")
         .getEntry("EnableFusion")
         .setBoolean(false); // Explicitly OFF on every robot-code startup.
 
@@ -310,6 +315,30 @@ private void configurePathPlanner() {
 
 @Override
 public void periodic() {
+// TEMPORARY TEST: Set field heading to 180 degrees,
+// preserving current X/Y. Only permitted while disabled.
+NetworkTable visionControls =
+    NetworkTableInstance.getDefault().getTable("Vision");
+
+boolean resetHeadingRequested =
+    visionControls.getEntry("ResetHeading180").getBoolean(false);
+
+if (resetHeadingRequested) {
+    // Automatically clear the request so it runs only once.
+    visionControls.getEntry("ResetHeading180").setBoolean(false);
+
+    if (DriverStation.isDisabled()) {
+        Pose2d currentPose = getState().Pose;
+
+        resetPose(new Pose2d(
+            currentPose.getTranslation(),
+            Rotation2d.fromDegrees(180.0)
+        ));
+
+        System.out.println("TEST: Field heading reset to 180 degrees");
+    }
+}
+
     // Preserve CTRE's alliance-relative driver perspective.
     if (!m_hasAppliedOperatorPerspective || DriverStation.isDisabled()) {
         DriverStation.getAlliance().ifPresent(allianceColor -> {
