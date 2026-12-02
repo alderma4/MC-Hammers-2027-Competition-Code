@@ -59,6 +59,18 @@
 | ELEC-01 | Confirm Kraken X60 supply/stator current limits and test sudden direction changes, voltage sag/brownouts, slew-rate limits | Team power-development priority | Planned |
 | FIELD-01 | Await 2027 kickoff field manual; decide blue-half build plus practical midfield buffer, surveyed AprilTag positions and permitted auto crossing | Planning discussion only; official game unknown | Planned |
 
+## WPILib 2027 Alpha 8 migration checks
+
+Reviewed December 2, 2026. The [WPILib changelog](https://docs.wpilib.org/en/latest/docs/yearly-overview/yearly-changelog.html) describes the prerelease behavior. These checks are **Planned** until Team 7656 records results.
+
+- [ ] **Gate A / D · MegaTag measurement age (VIS-01, VIS-03).** Diagnose the negative age on the 2026 roboRIO first. Log robot now, the vision measurement timestamp, and their signed difference with units and clock domains identified. Repeat the same stationary tag test after migration. Alpha 7 changes raw clock APIs such as `RobotController.getMonotonicTime()` from microseconds to nanoseconds, while NetworkTables and DataLog retain microseconds on the wire and in files. Confirm that stale and future-dated measurements are rejected before they can affect fusion or readiness.
+- [ ] **Gate D / E · Heading wrap at 180° (VIS-03, AUTO-02).** Test the heading reset, vision comparisons, and start-pose tolerance just below and above 180°. The wrapped `Rotation2d` getters should still yield a shortest-path error in the calling code. Check that 179° and −179° are treated as 2° apart.
+- [ ] **Gate B / C · Match bench versions (SC-06, SC-09).** The [SystemCore test matrix](https://github.com/wpilibsuite/SystemcoreTesting#software-compatibility) lists image 14 or newer, Phoenix 6 26.70.0-alpha-2, PathPlannerLib 2027.0.0-alpha-4.1, and a compatible 2027 Driver Station for WPILib Alpha 8. [CTRE's firmware pairing](https://github.com/wpilibsuite/SystemcoreTesting/blob/main/CTR-Phoenix.md) lists 26.70.x device firmware for that Phoenix release. Recheck the exact versions before flashing and preserve the working 2026 practice baseline.
+- [ ] **Gate D · Xbox 360 controls (SW-04).** Check joystick response near center and verify B still commands X-brake. Alpha 7 adds a default gamepad deadband and renames face-button trigger APIs.
+- [ ] **Gate E · Common competition field frame (VIS-02, VIS-03, AUTO-01).** Account for AprilTag moving to a vendor dependency and `AprilTagFields` moving into `Fields` wherever the code uses those APIs. After switching from the practice layout, compare Limelight, PathPlanner, and AdvantageScope against a physically measured pose and heading on each alliance side. Verify the official field origin and axis signs with the installed tool versions.
+- [ ] **Gate F · Disabled auto selection and coach feedback (SW-05, AUTO-01, AUTO-02).** Verify the Elastic chooser with `Selectable` and recheck at kickoff when the Alpha 8 compatibility shim is removed. While disabled, change the selected auto and alliance and confirm the checked start pose updates. Once vision acceptance is reliable, try `DriverStationDisplay` for coach-facing move/rotate/ready cues and confirm the display and CANdle clear Ready when the vision measurement goes stale.
+- [ ] **After kickoff · Anti-tipping utility.** Review the new WPILib utility when the competition mechanism geometry is known and decide whether it fits the drivetrain controls.
+
 ## Required milestone gates
 
 **Gate A — Current practice robot:** Known-good 2026 roboRIO code preserved, AprilTag raw pose and fusion tested independently, logs saved. No SystemCore-related changes to this robot merely to follow alpha guidance.
