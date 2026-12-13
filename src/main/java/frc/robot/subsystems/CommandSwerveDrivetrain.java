@@ -26,13 +26,10 @@ import edu.wpi.first.math.VecBuilder;
 
 import edu.wpi.first.networktables.NetworkTable;
 import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.StructPublisher;
-import edu.wpi.first.networktables.DoubleArraySubscriber;
 
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.Notifier;
-import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
@@ -46,14 +43,8 @@ import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
  * https://v6.docs.ctr-electronics.com/en/stable/docs/tuner/tuner-swerve/index.html
  */
 public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Subsystem {
-    private final NetworkTable limelightTable = NetworkTableInstance.getDefault().getTable("limelight");
+    private final LimelightSubsystem limelight = new LimelightSubsystem();
 
-    // Subscribe to MegaTag2 updates so pose and timestamp stay together.
-    private final DoubleArraySubscriber mt2Subscriber =
-    limelightTable.getDoubleArrayTopic("botpose_orb_wpiblue")
-        .subscribe(new double[0]);
-
-    private boolean previousInitializePoseRequest = false;
     // Temporary testing control for continuous vision fusion.
     // Fusion is disabled unless explicitly enabled in AdvantageScope.
     private boolean fusionEnabled = false;
@@ -61,13 +52,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private int fusionAcceptedCount = 0;
     private int fusionRejectedCount = 0;
 
-    // Remember the last MegaTag2 update we processed.
-    private long lastProcessedMt2Timestamp = 0;
-
-    private final StructPublisher<Pose2d> visionPosePublisher =
-        NetworkTableInstance.getDefault()
-            .getStructTopic("Vision/MegaTag2Pose", Pose2d.struct)
-            .publish();
     private static final double kSimLoopPeriod = 0.004; // 4 ms
     private Notifier m_simNotifier = null;
     private double m_lastSimTime;
@@ -161,7 +145,6 @@ public CommandSwerveDrivetrain(
     SwerveModuleConstants<?, ?, ?>... modules
 ) {
     super(drivetrainConstants, modules);
-    limelightTable.getEntry("initialize_pose").setDefaultBoolean(false);
     NetworkTableInstance.getDefault()
         .getTable("Vision")
         .getEntry("ResetHeading180")
@@ -351,75 +334,27 @@ if (resetHeadingRequested) {
         });
     }
 
-    // MegaTag2 needs the drivetrain's estimated FIELD heading.
-    // This does not establish the correct starting heading by itself.
-    double robotYawDegrees = getState().Pose.getRotation().getDegrees();
-    limelightTable.getEntry("robot_orientation_set")
-        .setDoubleArray(new double[] { robotYawDegrees, 0, 0, 0, 0, 0 });
-
-    // Read pose and NetworkTables timestamp from the same update.
-    var mt2Update = mt2Subscriber.getAtomic();
-    double[] mt2 = mt2Update.value;
-    long mt2Timestamp = mt2Update.timestamp;
-    boolean newMt2Measurement = mt2Timestamp > lastProcessedMt2Timestamp;
-
-    // NetworkTables update age, not necessarily the camera image's age.
-    double mt2AgeSeconds = mt2Timestamp > 0
-        ? (RobotController.getFPGATime() - mt2Timestamp) / 1_000_000.0
-        : Double.POSITIVE_INFINITY;
-    boolean freshUpdate = mt2AgeSeconds >= 0.0 && mt2AgeSeconds < 0.25;
-    boolean hasTag = mt2.length >= 8 && mt2[7] > 0;
-    boolean validPose = hasTag && freshUpdate
-        && Double.isFinite(mt2[0]) && Double.isFinite(mt2[1])
-        && Double.isFinite(mt2[5]) && Double.isFinite(mt2[6]);
-
+    // Read after the disabled heading reset so MegaTag2 gets the corrected field yaw.
+    var observation = limelight.readMegaTag2(getState().Pose.getRotation());
     NetworkTable visionTable = NetworkTableInstance.getDefault().getTable("Vision");
-    visionTable.getEntry("MegaTag2AgeSeconds").setDouble(mt2AgeSeconds);
-    visionTable.getEntry("MegaTag2HasTag").setBoolean(hasTag);
-    visionTable.getEntry("MegaTag2Valid").setBoolean(validPose);
-    visionTable.getEntry("MegaTag2NewUpdate").setBoolean(newMt2Measurement);
 
     // Only allow fusion after a successful disabled-mode pose initialization.
     // A retained NetworkTables value must not bypass this startup safeguard.
     fusionEnabled = visionTable.getEntry("EnableFusion").getBoolean(false);
 
-    // Keep the last plotted pose for visual comparison, but do not mistake
-    // it for a current detection: check MegaTag2Valid alongside the plot.
-    Pose2d visionPose = null;
-    if (validPose) {
-        visionPose = new Pose2d(mt2[0], mt2[1], Rotation2d.fromDegrees(mt2[5]));
-        if (newMt2Measurement) {
-            visionPosePublisher.set(visionPose);
-        }
-
-        // Limelight latency is in milliseconds; NT timestamp is FPGA microseconds.
-        double latencySeconds = mt2[6] / 1000.0;
-        double visionTimestamp = mt2Timestamp / 1_000_000.0 - latencySeconds;
-        double measurementAgeSeconds =
-            RobotController.getFPGATime() / 1_000_000.0 - visionTimestamp;
-
-        visionTable.getEntry("MegaTag2MeasurementAgeSeconds")
-            .setDouble(measurementAgeSeconds);
-
-        boolean poseInBounds =
-            visionPose.getX() >= 0.0 && visionPose.getX() <= 4.0
-            && visionPose.getY() >= 0.0 && visionPose.getY() <= 4.0;
-        boolean validMeasurementTime =
-            Double.isFinite(visionTimestamp)
-            && Double.isFinite(measurementAgeSeconds)
-            && Double.isFinite(latencySeconds)
-            && latencySeconds >= 0.0 && latencySeconds < 0.25
-            && measurementAgeSeconds >= 0.0 && measurementAgeSeconds < 0.25;
+    if (observation.isPresent()) {
+        var measurement = observation.get();
+        Pose2d visionPose = measurement.pose();
         double positionDifference = getState().Pose.getTranslation()
             .getDistance(visionPose.getTranslation());
         boolean reasonablePosition = positionDifference < 0.50;
 
-        if (fusionEnabled && poseInitializedFromVision && newMt2Measurement) {
-            if (poseInBounds && validMeasurementTime && reasonablePosition) {
+        if (fusionEnabled && poseInitializedFromVision && measurement.isNew()) {
+            if (isPracticeFieldPose(visionPose) && measurement.hasValidCaptureTime() && reasonablePosition) {
                 // Use vision for XY, effectively ignore vision heading.
                 // This class's override converts FPGA time to CTRE time.
                 addVisionMeasurement(
-                    visionPose, visionTimestamp,
+                    visionPose, measurement.timestampSeconds(),
                     VecBuilder.fill(0.30, 0.30, 9999999.0)
                 );
                 fusionAcceptedCount++;
@@ -436,27 +371,25 @@ if (resetHeadingRequested) {
 
     // Existing manual initialization button: conservative safeguards restored.
     // This cannot fix an incorrect initial gyro/field heading by itself.
-    boolean initializePoseRequested =
-        limelightTable.getEntry("initialize_pose").getBoolean(false);
-    boolean initializePressed = initializePoseRequested && !previousInitializePoseRequest;
-    if (initializePressed && DriverStation.isDisabled() && validPose
-        && visionPose != null
-        && visionPose.getX() >= 0.0 && visionPose.getX() <= 4.0
-        && visionPose.getY() >= 0.0 && visionPose.getY() <= 4.0
-        && Math.abs(getState().Pose.getRotation()
-            .minus(visionPose.getRotation()).getDegrees()) < 10.0) {
-        resetPose(visionPose);
-        poseInitializedFromVision = true;
-        visionTable.getEntry("InitializePoseAccepted").setBoolean(true);
-    } else if (initializePressed) {
-        visionTable.getEntry("InitializePoseAccepted").setBoolean(false);
+    if (limelight.consumeInitializePosePress()) {
+        Pose2d visionPose = observation.map(LimelightSubsystem.Observation::pose).orElse(null);
+        boolean accepted = DriverStation.isDisabled()
+            && visionPose != null
+            && isPracticeFieldPose(visionPose)
+            && Math.abs(getState().Pose.getRotation()
+                .minus(visionPose.getRotation()).getDegrees()) < 10.0;
+        if (accepted) {
+            resetPose(visionPose);
+            poseInitializedFromVision = true;
+        }
+        visionTable.getEntry("InitializePoseAccepted").setBoolean(accepted);
     }
-
-    if (newMt2Measurement) {
-        lastProcessedMt2Timestamp = mt2Timestamp;
-    }
-    previousInitializePoseRequest = initializePoseRequested;
 }
+
+    private static boolean isPracticeFieldPose(Pose2d pose) {
+        return pose.getX() >= 0.0 && pose.getX() <= 4.0
+            && pose.getY() >= 0.0 && pose.getY() <= 4.0;
+    }
 
     private void startSimThread() {
         m_lastSimTime = Utils.getCurrentTimeSeconds();
