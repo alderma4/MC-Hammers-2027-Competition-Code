@@ -22,6 +22,7 @@ import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
 
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
+import frc.robot.subsystems.LEDSubsystem;
 
 public class RobotContainer {
     private double MaxSpeed = 0.50; // kSpeedAt12Volts desired top speed
@@ -39,10 +40,31 @@ public class RobotContainer {
     private final CommandXboxController joystick = new CommandXboxController(0);
 
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
+    private final LEDSubsystem leds = new LEDSubsystem(14, 0);
     private final SendableChooser<Command> autoChooser = new SendableChooser<>();
 
 public RobotContainer() {
     configureBindings();
+
+    SmartDashboard.putData(
+        "LED Test - Green",
+        Commands.runOnce(
+            () -> leds.setColor(
+                new com.ctre.phoenix6.signals.RGBWColor(0, 255, 0, 0)
+            ),
+            leds
+        ).ignoringDisable(true)
+    );
+
+    SmartDashboard.putData(
+        "LED Test - Off",
+        Commands.runOnce(
+            () -> leds.setColor(
+                new com.ctre.phoenix6.signals.RGBWColor(0, 0, 0, 0)
+            ),
+            leds
+        ).ignoringDisable(true)
+    );
 
     autoChooser.setDefaultOption("90 Degree Rotation Test", getRotationTestCommand());
     autoChooser.addOption("Velocity Test - -0.40 m/s", getVelocityTestCommand());
