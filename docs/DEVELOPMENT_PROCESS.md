@@ -17,6 +17,14 @@ For every meaningful hardware or software change:
 
 A code commit is not proof of robot behavior. Avoid calling something verified until it has been tested on the relevant hardware.
 
+## Current branch and validation workflow (2026-12-13)
+
+- Use `practice-field-subsystems` for ongoing refactor, LED and 4-button development. `main` is the prior reference, **not** proof that all localization bugs are solved. Before switching branches or pulling, inspect `git status`; do not discard local robot-tested modifications.
+- For each change: update the working branch, run `.\\gradlew.bat build` locally, then deploy only for a test whose result cannot be established from compilation; record physical validation separately. A `BUILD SUCCESSFUL` verifies compilation, not camera, motors, LED wiring or FMS behavior.
+- Commit coherent changes and push to the tracking branch; confirm a clean `git status`. Record Git branch/commit with measured test conditions and explicitly label unimplemented work.
+- For localization reports: separately capture actual physically measured X/Y/heading, CTRE fused-estimator pose, raw vision pose, tag seen, timestamp age, fusion status, camera gain, heading initialization and PathPlanner reset-odometry setting. Software pose agreement is not independent proof of truth.
+- Keep demo-only controls (`ResetHeading180`, `initialize_pose`, `EnableFusion`, LED green/off, 4 × 4 m paths) distinct from production match controls. Favor honest readiness diagnostics and conservative motion tests.
+
 ## Documentation structure
 
 - `README.md`: overview, drivetrain hardware, CAN IDs, and links to detailed records.
