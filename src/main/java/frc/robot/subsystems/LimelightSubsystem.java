@@ -25,8 +25,15 @@ public class LimelightSubsystem extends SubsystemBase {
     private long lastProcessedTimestamp;
     private boolean previousInitializePoseRequest;
 
+    // Track the results of vision fusion attempts.
+    private int fusionAcceptedCount = 0;
+    private int fusionRejectedCount = 0;
+
     public LimelightSubsystem() {
         limelightTable.getEntry("initialize_pose").setDefaultBoolean(false);
+
+        // Initialize fusion diagnostics to zero.
+        publishFusionCounts();
     }
 
     record Observation(Pose2d pose, double timestampSeconds, boolean isNew, boolean hasValidCaptureTime) {}
@@ -84,5 +91,40 @@ public class LimelightSubsystem extends SubsystemBase {
         boolean pressed = requested && !previousInitializePoseRequest;
         previousInitializePoseRequest = requested;
         return pressed;
+    }
+
+    /** Checks whether a vision pose is within our 4x4 meter practice field. */
+    boolean isPracticeFieldPose(Pose2d pose) {
+        return pose.getX() >= 0.0 && pose.getX() <= 4.0
+            && pose.getY() >= 0.0 && pose.getY() <= 4.0;
+    }
+
+    /** Checks whether vision agrees reasonably with our odometry estimate. */
+    boolean isReasonablePosition(Pose2d visionPose, Pose2d estimatedPose) {
+        double positionDifference = estimatedPose.getTranslation()
+            .getDistance(visionPose.getTranslation());
+
+        return positionDifference < 0.50;
+    }
+
+    /** Records a vision measurement accepted for fusion. */
+    void recordFusionAccepted() {
+        fusionAcceptedCount++;
+        publishFusionCounts();
+    }
+
+    /** Records a vision measurement rejected from fusion. */
+    void recordFusionRejected() {
+        fusionRejectedCount++;
+        publishFusionCounts();
+    }
+
+    /** Publishes fusion statistics to AdvantageScope. */
+    private void publishFusionCounts() {
+        visionTable.getEntry("FusionAcceptedCount")
+            .setDouble(fusionAcceptedCount);
+
+        visionTable.getEntry("FusionRejectedCount")
+            .setDouble(fusionRejectedCount);
     }
 }

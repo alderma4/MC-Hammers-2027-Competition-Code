@@ -50,8 +50,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     // Fusion is disabled unless explicitly enabled in AdvantageScope.
     private boolean fusionEnabled = false;
     private boolean poseInitializedFromVision = false;
-    private int fusionAcceptedCount = 0;
-    private int fusionRejectedCount = 0;
 
     private static final double kSimLoopPeriod = 0.004; // 4 ms
     private Notifier m_simNotifier = null;
@@ -346,29 +344,27 @@ if (resetHeadingRequested) {
     if (observation.isPresent()) {
         var measurement = observation.get();
         Pose2d visionPose = measurement.pose();
-        double positionDifference = getState().Pose.getTranslation()
-            .getDistance(visionPose.getTranslation());
-        boolean reasonablePosition = positionDifference < 0.50;
+        boolean reasonablePosition =
+            limelight.isReasonablePosition(visionPose, getState().Pose);
 
         if (fusionEnabled && poseInitializedFromVision && measurement.isNew()) {
-            if (isPracticeFieldPose(visionPose) && measurement.hasValidCaptureTime() && reasonablePosition) {
+            if (limelight.isPracticeFieldPose(visionPose) && measurement.hasValidCaptureTime() && reasonablePosition) {
                 // Use vision for XY, effectively ignore vision heading.
                 // This class's override converts FPGA time to CTRE time.
                 addVisionMeasurement(
                     visionPose, measurement.timestampSeconds(),
                     VecBuilder.fill(0.30, 0.30, 9999999.0)
                 );
-                fusionAcceptedCount++;
+                limelight.recordFusionAccepted();
             } else {
-                fusionRejectedCount++;
+                limelight.recordFusionRejected();
             }
         }
     }
 
     visionTable.getEntry("FusionEnabled").setBoolean(fusionEnabled);
     visionTable.getEntry("FusionArmed").setBoolean(poseInitializedFromVision);
-    visionTable.getEntry("FusionAcceptedCount").setDouble(fusionAcceptedCount);
-    visionTable.getEntry("FusionRejectedCount").setDouble(fusionRejectedCount);
+
 
     // Existing manual initialization button: conservative safeguards restored.
     // This cannot fix an incorrect initial gyro/field heading by itself.
@@ -376,7 +372,7 @@ if (resetHeadingRequested) {
         Pose2d visionPose = observation.map(LimelightSubsystem.Observation::pose).orElse(null);
         boolean accepted = DriverStation.isDisabled()
             && visionPose != null
-            && isPracticeFieldPose(visionPose)
+            && limelight.isPracticeFieldPose(visionPose)
             && Math.abs(getState().Pose.getRotation()
                 .minus(visionPose.getRotation()).getDegrees()) < 10.0;
         if (accepted) {
@@ -386,11 +382,6 @@ if (resetHeadingRequested) {
         visionTable.getEntry("InitializePoseAccepted").setBoolean(accepted);
     }
 }
-
-    private static boolean isPracticeFieldPose(Pose2d pose) {
-        return pose.getX() >= 0.0 && pose.getX() <= 4.0
-            && pose.getY() >= 0.0 && pose.getY() <= 4.0;
-    }
 
     private void startSimThread() {
         m_lastSimTime = Utils.getCurrentTimeSeconds();
