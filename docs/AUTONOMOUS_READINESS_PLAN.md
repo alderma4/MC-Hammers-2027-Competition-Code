@@ -4,6 +4,8 @@
 **Status:** PLANNED — design requirements and proposed milestones, not implemented or verified  
 **Scope:** Team 7656 offseason practice robot first; transfer and revalidation on the 2027 competition robot
 
+**Implementation update (2026-12-13):** The original design described below is **still a plan for automatic match readiness**, not a deployed readiness system. On `practice-field-subsystems`, the partial Limelight subsystem extraction and CANdle LED test controls have been **compiled, deployed and hardware-verified**. Eight onboard LEDs can be commanded green/off while disabled; this does **not** verify any readiness state, automatic LEDs, selected-auto checking, field heading, or external strip. See [development log](DEVELOPMENT_LOG.md) for measured vision/autonomous results. Manual pose initialization and `ResetHeading180` remain test-only; a diagnostic PathPlanner `resetOdom=true` run was not match-readiness validation.
+
 ## 1. Match-day operating concept (agreed goal)
 
 1. Drive team keeps Driver Station laptop powered on, brings powered-off robot to field on cart.
@@ -129,6 +131,21 @@ Place this prominently alongside the working SendableChooser:
 - December success is a controlled initial boot, safe powered setup, network and Driver Station/Elastic communication, minimal deployment, and (if time permits) an isolated CAN/sensor test; full swerve migration remains a January decision.
 - Continue AprilTag field, Limelight mount, vision and automatic readiness work in parallel. Do not let controller migration consume our December localization momentum.
 - See the detailed [SystemCore Bench Bring-Up and Transition Plan](SYSTEMCORE_BRINGUP_PLAN.md) for the schedule, safety checks, dependencies, and verification criteria.
+
+## 11. Practice-field four-button navigation milestone (agreed 2026-12-13)
+
+**Status: Planned; not coded or robot-tested.** Use one `pathfindToPose()` command at a time, then expand to all four destinations on the existing 4 × 4 m Blue-frame practice field. Goal is to press a controller button to travel from the *current* estimated pose to a target translation **and** heading without authored start-specific paths. For development, ensure safe cancellation/driver override, conservative speed and acceleration, and physical travel limits.
+
+| Xbox face button | Target XY (m) | Final heading |
+|---|---|---|
+| A (green) | (0.5, 2.0) | 180° |
+| B (red) | (2.0, 0.5) | 270° |
+| X (blue) | (2.0, 3.5) | 90° |
+| Y (yellow) | (3.5, 2.0) | 0° |
+
+**Important conflict to resolve before binding:** Current `RobotContainer.java` already uses A for X-brake, B to point wheels, and Back/Start + X/Y for SysId. Reassign or add a deliberate demo mode so navigation never silently overrides brake or characterization controls. Check that each target is physically safe for the full chassis/bumper footprint, not merely its center.
+
+**Sequence:** First verify correct heading and initial pose; run odometry-only pathfinding with physical measurements; test cancellation and consecutive targets without manual resets; then turn on *guarded* fusion and compare independent measured accuracy. Add LED states only when driven by a common, tested readiness/navigation evaluator. A green solid-color diagnostic button must never masquerade as autonomous-ready. Pathfinding obstacle avoidance is a subsequent, separately validated capability.
 
 ## 10. 2027 Center/Red coordinate-frame migration: readiness safety gate (2026-11-25)
 
