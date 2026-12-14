@@ -42,6 +42,14 @@ The drivetrain CAN IDs, gearing, wheel diameter, and module spacing are defined 
 
 The REV Power Distribution Hub (PDH) is not included in the 14-device CAN count; it communicates separately from the CTRE CAN network.
 
+## Current development checkpoint — December 13, 2026
+
+- **Active work branch:** `practice-field-subsystems` (keep `main` as the prior baseline; do not assume the baseline is free of known vision issues).
+- **Latest hardware-tested development:** extracted `LimelightSubsystem` reads MegaTag2 and publishes vision diagnostics; the drivetrain still owns pose-estimator/fusion acceptance and initialization. `LEDSubsystem` controls CANdle CAN ID 14; its eight onboard LEDs were tested green/off from Elastic while disabled. External LED strip is not yet connected.
+- **Validated workflow:** refactor compiled and deployed on the 2026 roboRIO practice robot; driver control, tag detection, basic pose reporting, pose initialization and vision fusion observed. Changes committed/pushed on the development branch through `20ba05a` (user-confirmed).
+- **Open:** remaining vision measurement policy/diagnostics extraction; timestamp/negative-age flicker; 2–3 cm residual vision offset, heading initialization; four-button PathPlanner pathfinding demo and meaningful LED status states. See dated entries in [development log](docs/DEVELOPMENT_LOG.md) and [autonomous plan](docs/AUTONOMOUS_READINESS_PLAN.md).
+- **Practice-only:** `Vision/ResetHeading180`, manual `initialize_pose` and `EnableFusion`, LED test commands, the 4 × 4 m map and paths. Retest/rework before competition deployment.
+
 ## Development Documentation
 
 - [2027 Technical Intelligence and Verification Register](docs/2027_TECHNICAL_INTELLIGENCE_REGISTER.md): primary sources, verified vs beta claims, migration risks, open questions, and evidence gates.
