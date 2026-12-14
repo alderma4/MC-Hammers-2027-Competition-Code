@@ -31,6 +31,13 @@
 | SystemCore workshop | https://docs.google.com/presentation/d/1oMvZ2o_o5drLS9BC2VHq0zPP7Y5rU7R6WFHZOGXgUsE/edit | Mechanical, electrical, network and import checklist |
 | Final 2027 game | FIRST 2027 competition manual and field drawings after kickoff | Only final source for 2027 game geometry, legal hardware, and field rules |
 
+## Practice robot evidence checkpoint — 2026-12-13
+
+- The active `practice-field-subsystems` branch (remote checkpoint `20ba05a`) contains a partially extracted `LimelightSubsystem` and `LEDSubsystem`. Robot deployed; MegaTag2 observation/fusion diagnostics seen; eight CANdle onboard LEDs (ID 14) turned green/off using Elastic commands. **This verifies basic integration only**, not a fully tested match readiness evaluator, external strip, field-frame migration or SystemCore.
+- Controlled practice-field tests showed MegaTag2 Y about +75 mm at a surveyed pose before heading reset, +29 mm afterward; `ResetHeading180` is a disabled-only temporary diagnostic. Physical autonomous Y error was ~33 mm after vision initialization versus ~10 mm with known-start PathPlanner reset and fusion off. These are limited tests, not proof of a universally calibrated pose.
+- **VIS-01 remains in progress:** compare Tag 1/Tag 6 opposite-facing positions with independently verified gyro heading, diagnose negative camera/NT ages and flickering `MegaTag2Valid`, and finish validation/diagnostic extraction without changing capture-time semantics. **AUTO-01/AUTO-02 remain planned:** 4-button `pathfindToPose` (A→(0.5,2),180°; B→(2,0.5),270°; X→(2,3.5),90°; Y→(3.5,2),0°) and safeguards. Existing A/B drive bindings and Back/Start+X/Y SysId chords must be reconciled before use.
+- Status labels below continue to refer to **2027 migration gates**, not whether a feature was seen working on the 2026 practice robot.
+
 ## Open technical checkpoints
 
 | ID | Question / required validation | Source / reason | Team state |
