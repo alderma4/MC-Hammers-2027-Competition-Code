@@ -4,6 +4,8 @@
 **Status:** Planned. SystemCore purchase expected December 3, 2026; arrival around mid-December is an estimate, **not a shipping commitment**.  
 **Objective:** Learn, test, and validate the new controller without interrupting working roboRIO-based swerve, PathPlanner, and Limelight development.
 
+**Practice-robot progress note (2026-12-13):** The still-roboRIO-based `practice-field-subsystems` branch now has a physically tested Limelight extraction and CANdle onboard green/off control (CAN ID 14; external strip disconnected). A verified 0.5 m odometry-only PathPlanner run physically ended at approximately (2.500,0.990) from a marked (2.000,1.000) start; vision-initialized localization had a ~3 cm residual Y bias after heading correction. This does **not** constitute SystemCore bring-up. Preserve and rerun these diagnostics, plus validated sensor timestamps, heading and LED state checks, during migration. See [development log](DEVELOPMENT_LOG.md).
+
 ## Guiding decisions
 
 - **Bench first.** Keep the existing roboRIO practice robot operational and its current code checkpointed in GitHub; do not decommission it just because SystemCore arrives.
