@@ -132,6 +132,14 @@ Place this prominently alongside the working SendableChooser:
 - Continue AprilTag field, Limelight mount, vision and automatic readiness work in parallel. Do not let controller migration consume our December localization momentum.
 - See the detailed [SystemCore Bench Bring-Up and Transition Plan](SYSTEMCORE_BRINGUP_PLAN.md) for the schedule, safety checks, dependencies, and verification criteria.
 
+## 10. 2027 Center/Red coordinate-frame migration: readiness safety gate (2026-11-25)
+
+**Status: PLANNED.** AdvantageScope documents **Center/Red (Systemcore)** as the FRC field default for 2027 onward: origin at field center, +X away from the red wall, +Y to the left. This differs from the former Blue Wall origin and +X direction. [Source](https://docs.advantagescope.org/more-features/coordinate-systems/).
+
+Keep current practice-field localization tests in the consistent existing frame. During the January transition, confirm each installed WPILib, CTRE/Pigeon, Limelight/AprilTag, PathPlanner, and AdvantageScope coordinate convention and convert where necessary. **Do not silently combine legacy `botpose_orb_wpiblue` with a Center/Red field pose or assume the 2027 alpha libraries have all migrated.** Verify field heading, tag map, alliance flips, chosen autonomous start tolerance, navgrid and pose-reset behavior against measured landmarks and safe physical tests.
+
+**Required for green LEDs:** verified agreement on field coordinate system *and* robot heading across raw vision, fused estimate, selected auto and dashboard. Otherwise display NOT READY with a coordinate/heading warning. See [detailed migration checklist](SYSTEMCORE_BRINGUP_PLAN.md#2027-centerred-field-coordinate-migration-required-january-checkpoint-2026-11-25).
+
 ## 11. Practice-field four-button navigation milestone (agreed 2026-12-13)
 
 **Status: Planned; not coded or robot-tested.** Use one `pathfindToPose()` command at a time, then expand to all four destinations on the existing 4 × 4 m Blue-frame practice field. Goal is to press a controller button to travel from the *current* estimated pose to a target translation **and** heading without authored start-specific paths. For development, ensure safe cancellation/driver override, conservative speed and acceleration, and physical travel limits.
@@ -146,11 +154,3 @@ Place this prominently alongside the working SendableChooser:
 **Important conflict to resolve before binding:** Current `RobotContainer.java` already uses A for X-brake, B to point wheels, and Back/Start + X/Y for SysId. Reassign or add a deliberate demo mode so navigation never silently overrides brake or characterization controls. Check that each target is physically safe for the full chassis/bumper footprint, not merely its center.
 
 **Sequence:** First verify correct heading and initial pose; run odometry-only pathfinding with physical measurements; test cancellation and consecutive targets without manual resets; then turn on *guarded* fusion and compare independent measured accuracy. Add LED states only when driven by a common, tested readiness/navigation evaluator. A green solid-color diagnostic button must never masquerade as autonomous-ready. Pathfinding obstacle avoidance is a subsequent, separately validated capability.
-
-## 10. 2027 Center/Red coordinate-frame migration: readiness safety gate (2026-11-25)
-
-**Status: PLANNED.** AdvantageScope documents **Center/Red (Systemcore)** as the FRC field default for 2027 onward: origin at field center, +X away from the red wall, +Y to the left. This differs from the former Blue Wall origin and +X direction. [Source](https://docs.advantagescope.org/more-features/coordinate-systems/).
-
-Keep current practice-field localization tests in the consistent existing frame. During the January transition, confirm each installed WPILib, CTRE/Pigeon, Limelight/AprilTag, PathPlanner, and AdvantageScope coordinate convention and convert where necessary. **Do not silently combine legacy `botpose_orb_wpiblue` with a Center/Red field pose or assume the 2027 alpha libraries have all migrated.** Verify field heading, tag map, alliance flips, chosen autonomous start tolerance, navgrid and pose-reset behavior against measured landmarks and safe physical tests.
-
-**Required for green LEDs:** verified agreement on field coordinate system *and* robot heading across raw vision, fused estimate, selected auto and dashboard. Otherwise display NOT READY with a coordinate/heading warning. See [detailed migration checklist](SYSTEMCORE_BRINGUP_PLAN.md#2027-centerred-field-coordinate-migration-required-january-checkpoint-2026-11-25).
